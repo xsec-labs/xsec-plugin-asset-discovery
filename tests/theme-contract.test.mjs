@@ -77,3 +77,30 @@ test("theme settings clamp the font scale and read density and motion", () => {
   assert.equal(resolveTheme({}, false, true).reducedMotion, true);
   assert.equal(resolveTheme({ "reduced-motion": "true" }, false, false).reducedMotion, true);
 });
+
+// styles.ts 里的 color-mix() 只能写在 @supports 内：不支持它的 WebView 要看见实心回退，而不是缺色。
+const { styles } = await loadFrontendModule("styles.ts");
+
+// 去掉所有 @supports 块（含条件与花括号），剩下的就是不受条件保护的 CSS。
+function stripSupportsBlocks(css) {
+  let out = "";
+  let index = 0;
+  for (;;) {
+    const start = css.indexOf("@supports", index);
+    if (start === -1) return out + css.slice(index);
+    out += css.slice(index, start);
+    let depth = 0;
+    let end = css.indexOf("{", start);
+    for (; end < css.length; end++) {
+      if (css[end] === "{") depth++;
+      else if (css[end] === "}" && --depth === 0) break;
+    }
+    assert.ok(end < css.length, "@supports 块没有闭合");
+    index = end + 1;
+  }
+}
+
+test("color-mix() appears only inside @supports, so WebViews without it keep the solid fallbacks", () => {
+  assert.match(styles, /@supports \(color: color-mix\(in srgb, red 50%, blue\)\)/);
+  assert.doesNotMatch(stripSupportsBlocks(styles), /color-mix\(/);
+});
