@@ -1637,7 +1637,7 @@ function CollectionConsole({ api, run, onChanged, onDeleted, onOpenAssets, onOpe
       ] }, stage.title)) }),
       /* @__PURE__ */ u3(Section, { title: "\u5B9E\u65F6\u6267\u884C\u8FC7\u7A0B", actions: running ? /* @__PURE__ */ u3("span", { className: "ad-live", children: "\u5B9E\u65F6\u66F4\u65B0" }) : void 0, children: /* @__PURE__ */ u3(ExecutionProcess, { execution: content.execution, loading: content.executionLoading, error: content.executionError, live: running, onRefresh: () => void content.refreshDetails() }) }),
       /* @__PURE__ */ u3("div", { className: "ad-split", children: [
-        /* @__PURE__ */ u3(Section, { title: "\u6388\u6743\u6536\u96C6\u8303\u56F4", children: /* @__PURE__ */ u3("pre", { className: "ad-code ad-scope", children: run.scope_prompt || "\u672A\u586B\u5199\u8303\u56F4" }) }),
+        /* @__PURE__ */ u3(Section, { title: "\u6388\u6743\u6536\u96C6\u8303\u56F4", children: /* @__PURE__ */ u3("pre", { className: "ad-code", children: run.scope_prompt || "\u672A\u586B\u5199\u8303\u56F4" }) }),
         /* @__PURE__ */ u3(Section, { title: "\u8FDB\u7A0B\u65E5\u5FD7", actions: /* @__PURE__ */ u3(Button, { className: "text compact", onClick: () => void content.refreshDetails(), children: "\u91CD\u65B0\u62C9\u53D6" }), children: /* @__PURE__ */ u3(Logs, { page: content.logs, error: content.logsError, onRefresh: () => void content.refreshDetails(), onMore: () => {
           const cursor = content.logs?.next_cursor;
           if (cursor) void content.loadMoreLogs(cursor);
@@ -1733,7 +1733,7 @@ function RunsPanel({
             /* @__PURE__ */ u3("strong", { children: runTitle(run) }),
             /* @__PURE__ */ u3(StatusBadge, { status: run.status })
           ] }),
-          /* @__PURE__ */ u3("p", { className: "ad-run-scope", children: runSubtitle(run) }),
+          /* @__PURE__ */ u3("p", { children: runSubtitle(run) }),
           collectionResultDescription(run) ? /* @__PURE__ */ u3("span", { className: "ad-run-outcome", children: collectionResultDescription(run) }) : null,
           /* @__PURE__ */ u3("span", { className: "ad-metadata", children: [
             /* @__PURE__ */ u3("span", { children: providerLabel(run.provider) }),
