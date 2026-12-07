@@ -1,8 +1,7 @@
-import { Badge, Field, Input } from "@xsec/ui-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { AssetDiscoveryApi } from "./host";
 import type { CollectorProvider, CollectorSettings } from "./types";
-import { Button, ConfirmModal, Select } from "./ui";
+import { Badge, Button, ConfirmModal, Field, Input, Select } from "./ui";
 
 type CredentialKind = "hunter" | "fofa" | "tianyan";
 type Credentials = Record<CredentialKind, string>;
@@ -156,10 +155,10 @@ function SettingsFields({ draft, disabled, onUpdate }: {
 }) {
   return <>
     <Field label="默认收集数据源">{props => <Select {...props} value={draft.provider} disabled={disabled} options={[{ value: "hunter", label: "鹰图 Hunter" }, { value: "fofa", label: "FOFA + 天眼查" }]} onChange={value => { if (value !== "hunter" && value !== "fofa") throw new Error("Invalid collector provider"); onUpdate("provider", value); }} />}</Field>
-    <Field label="鹰图 API Host">{props => <Input {...props} value={draft.hunterApiBaseUrl} disabled={disabled} onChange={(event) => onUpdate("hunterApiBaseUrl", event.target.value)} />}</Field>
-    <Field label="FOFA API Host">{props => <Input {...props} value={draft.fofaApiBaseUrl} disabled={disabled} onChange={(event) => onUpdate("fofaApiBaseUrl", event.target.value)} />}</Field>
-    <Field label="鹰图 Skill 路径（可选）">{props => <Input {...props} value={draft.hunterSkillPath} disabled={disabled} onChange={(event) => onUpdate("hunterSkillPath", event.target.value)} />}</Field>
-    <Field label="FOFA Skill 路径（可选）">{props => <Input {...props} value={draft.fofaSkillPath} disabled={disabled} onChange={(event) => onUpdate("fofaSkillPath", event.target.value)} />}</Field>
+    <Field label="鹰图 API Host">{props => <Input {...props} value={draft.hunterApiBaseUrl} disabled={disabled} onChange={(event) => onUpdate("hunterApiBaseUrl", event.currentTarget.value)} />}</Field>
+    <Field label="FOFA API Host">{props => <Input {...props} value={draft.fofaApiBaseUrl} disabled={disabled} onChange={(event) => onUpdate("fofaApiBaseUrl", event.currentTarget.value)} />}</Field>
+    <Field label="鹰图 Skill 路径（可选）">{props => <Input {...props} value={draft.hunterSkillPath} disabled={disabled} onChange={(event) => onUpdate("hunterSkillPath", event.currentTarget.value)} />}</Field>
+    <Field label="FOFA Skill 路径（可选）">{props => <Input {...props} value={draft.fofaSkillPath} disabled={disabled} onChange={(event) => onUpdate("fofaSkillPath", event.currentTarget.value)} />}</Field>
   </>;
 }
 
@@ -173,7 +172,7 @@ function Credential({ name, kind, value, isConfigured, disabled, onChange, onSav
   onSave: (kind: CredentialKind) => void;
   onClear: (kind: CredentialKind) => void;
 }) {
-  return <Field label={<span className="ad-credential-label">{name}<Badge tone={isConfigured ? "success" : "neutral"}>{isConfigured ? "已配置" : "未配置"}</Badge></span>}>{props => <div className="ad-credential"><Input {...props} type="password" autoComplete="new-password" value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)} /><Button className="compact" aria-label={`保存${name}`} disabled={disabled} onClick={() => onSave(kind)}>保存</Button><Button className="compact danger" aria-label={`清除${name}`} disabled={disabled} onClick={() => onClear(kind)}>清除</Button></div>}</Field>;
+  return <Field label={<span className="ad-credential-label">{name}<Badge tone={isConfigured ? "success" : "neutral"}>{isConfigured ? "已配置" : "未配置"}</Badge></span>}>{props => <div className="ad-credential"><Input {...props} type="password" autoComplete="new-password" value={value} disabled={disabled} onChange={(event) => onChange(event.currentTarget.value)} /><Button className="compact" aria-label={`保存${name}`} disabled={disabled} onClick={() => onSave(kind)}>保存</Button><Button className="compact danger" aria-label={`清除${name}`} disabled={disabled} onClick={() => onClear(kind)}>清除</Button></div>}</Field>;
 }
 
 function CredentialFields({ settings, credentials, disabled, onChange, onSave, onClear }: {

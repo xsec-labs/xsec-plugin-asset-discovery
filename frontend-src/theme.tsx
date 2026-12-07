@@ -1,14 +1,24 @@
-import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { ThemeProvider } from "@xsec/ui-react";
-import { themeAttributes, type ThemeSettings } from "@xsec/design-tokens";
+import { createContext, type ComponentChildren } from "preact";
+import { useContext, useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { PluginHost } from "./types";
 
-type ColorMode = ThemeSettings["colorMode"];
+export type ColorMode = "light" | "dark";
+export type ThemeSettings = {
+  colorMode: ColorMode;
+  density: "comfortable" | "compact";
+  fontScale: number;
+  reducedMotion: boolean;
+};
+
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-const BASE_FONT_SIZE = 14;
 const MIN_FONT_SCALE = 0.85;
 const MAX_FONT_SCALE = 1.5;
+
+/** The --xsec-* names this page reads from the Desktop host (go/internal/app/webplugins.go themeVars). */
+const THEME_NAMES = ["color-mode", "density", "font-scale", "reduced-motion", "content-surface", "window-background", "text-primary"];
+
+const DEFAULT_SETTINGS: ThemeSettings = { colorMode: "light", density: "comfortable", fontScale: 1, reducedMotion: false };
 
 function channels(value: string): [number, number, number] | undefined {
   const text = value.trim().toLowerCase();
@@ -25,8 +35,8 @@ function luminance(value: string | undefined): number | undefined {
 }
 
 /**
- * The Desktop host sends colors only (no color mode), so the mode comes from the
- * colors themselves: a surface darker than its text is a dark theme.
+ * The host sends color-mode with every theme push. Without it (an older host) the mode comes
+ * from the colors: a surface darker than its text is a dark theme.
  */
 export function resolveColorMode(theme: Record<string, string>, prefersDark: boolean): ColorMode {
   const declared = theme["color-mode"];
@@ -40,21 +50,15 @@ export function resolveColorMode(theme: Record<string, string>, prefersDark: boo
 }
 
 export function resolveTheme(theme: Record<string, string>, prefersDark: boolean, prefersReducedMotion: boolean): ThemeSettings {
-  const size = /^(\d+(?:\.\d+)?)px$/.exec(theme["ui-font-size"] ?? "");
-  const scale = size ? Number(size[1]) / BASE_FONT_SIZE : 1;
-  const motion = theme["reduce-motion"];
-  const settings: ThemeSettings = {
+  const scale = Number(theme["font-scale"]);
+  const motion = theme["reduced-motion"];
+  return {
     colorMode: resolveColorMode(theme, prefersDark),
-    density: theme["ui-density"] === "comfortable" ? "comfortable" : "compact",
-    fontScale: Math.min(MAX_FONT_SCALE, Math.max(MIN_FONT_SCALE, scale)),
+    density: theme.density === "compact" ? "compact" : "comfortable",
+    fontScale: Number.isFinite(scale) && scale > 0 ? Math.min(MAX_FONT_SCALE, Math.max(MIN_FONT_SCALE, scale)) : DEFAULT_SETTINGS.fontScale,
     reducedMotion: motion === "true" || (motion !== "false" && prefersReducedMotion),
-    locale: "zh-CN",
   };
-  themeAttributes(settings);
-  return settings;
 }
-
-const THEME_NAMES = ["color-mode", "ui-density", "ui-font-size", "reduce-motion", "content-surface", "window-background", "text-primary"];
 
 function documentTheme(): Record<string, string> {
   const style = getComputedStyle(document.documentElement);
@@ -65,7 +69,14 @@ function readTheme(theme: Record<string, string>): ThemeSettings {
   return resolveTheme(theme, window.matchMedia(DARK_QUERY).matches, window.matchMedia(MOTION_QUERY).matches);
 }
 
-export function PluginTheme({ host, children }: { host: PluginHost; children: ReactNode }) {
+const ThemeContext = createContext<ThemeSettings>(DEFAULT_SETTINGS);
+
+export function useThemeSettings(): ThemeSettings {
+  return useContext(ThemeContext);
+}
+
+/** Tracks the host theme and renders the page root that the page's own styles key off. */
+export function PluginTheme({ host, children }: { host: PluginHost; children: ComponentChildren }) {
   const [settings, setSettings] = useState(() => readTheme(documentTheme()));
   useLayoutEffect(() => {
     const subscription = host.onTheme(theme => setSettings(readTheme({ ...documentTheme(), ...theme })));
@@ -77,5 +88,7 @@ export function PluginTheme({ host, children }: { host: PluginHost; children: Re
     queries.forEach(query => query.addEventListener("change", refresh));
     return () => queries.forEach(query => query.removeEventListener("change", refresh));
   }, []);
-  return <ThemeProvider settings={settings}>{children}</ThemeProvider>;
+  return <ThemeContext.Provider value={settings}>
+    <div className="xui-root" data-xui="" data-xui-theme={settings.colorMode} data-xui-density={settings.density} data-xui-motion={settings.reducedMotion ? "reduced" : "full"} lang="zh-CN" style={`--xui-font-scale:${settings.fontScale}`}>{children}</div>
+  </ThemeContext.Provider>;
 }

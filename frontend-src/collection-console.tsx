@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { AssetDiscoveryApi } from "./host";
 import type { CollectionRun, ExecutionLogPage, ExecutionSnapshot } from "./types";
 import { approvalModeLabel, collectionBucket, collectionResultDescription, formatDuration, formatTime, providerLabel, runTitle } from "./utils";
@@ -107,7 +107,7 @@ function longestLegacyRun(current: ExecutionLogPage, next: ExecutionLogPage) {
   return best;
 }
 
-function stabilizeLiveLegacyPage(current: ExecutionLogPage | undefined, next: ExecutionLogPage, identity: { current: number }) {
+export function stabilizeLiveLegacyPage(current: ExecutionLogPage | undefined, next: ExecutionLogPage, identity: { current: number }) {
   if (!next.lines.some((line) => line.legacy)) return next;
   const match = current ? longestLegacyRun(current, next) : { currentStart: 0, nextStart: 0, size: 0 };
   const lines = next.lines.map((line, index) => {
@@ -122,7 +122,7 @@ function updateLatestLogCursor(cursor: { current: string | null | undefined }, c
   if (cursor.current === undefined || adopt || (cursor.current === null && current && next.next_cursor && hasLogPageGap(current, next))) cursor.current = next.next_cursor;
 }
 
-function mergeLogPage(current: ExecutionLogPage | undefined, next: ExecutionLogPage, cursor: string | null | undefined, append: boolean, mergeLatest: boolean) {
+export function mergeLogPage(current: ExecutionLogPage | undefined, next: ExecutionLogPage, cursor: string | null | undefined, append: boolean, mergeLatest: boolean) {
   if (append && current) return { ...next, lines: mergeLogLines(current, next), truncated: Boolean(current.truncated || next.truncated) };
   if (mergeLatest && current) return { ...next, lines: mergeLogLines(next, current), next_cursor: cursor ?? null, truncated: Boolean(current.truncated || next.truncated) };
   return next;

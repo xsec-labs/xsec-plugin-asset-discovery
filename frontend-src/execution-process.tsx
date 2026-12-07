@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState, type UIEvent } from "react";
+import type { JSX } from "preact";
+import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ExecutionSnapshot, SessionMessage, ToolCall } from "./types";
 import { printableToolValue, toolLabel } from "./utils";
 import { Button, EmptyState, ErrorState, Notice } from "./ui";
@@ -133,7 +134,7 @@ function useFollowLatest(entries: StreamEntry[], fingerprint: string, sessionId:
     pendingKeysRef.current = new Set();
     setPendingCount(0);
   };
-  const onScroll = (event: UIEvent<HTMLDivElement>) => {
+  const onScroll = (event: JSX.TargetedEvent<HTMLDivElement, Event>) => {
     followingRef.current = isNearBottom(event.currentTarget);
   };
   return { streamRef, pendingCount, jumpToLatest, onScroll };

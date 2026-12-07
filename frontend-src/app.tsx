@@ -1,12 +1,12 @@
-import { Field, Input, Tabs, Textarea, useThemeSettings } from "@xsec/ui-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import type { AssetDiscoveryApi } from "./host";
 import type { CollectionStatusFilter, CollectorProvider, CollectorSettings, ExecutionDefaults, PluginHost } from "./types";
 import { approvalModeLabel, collectionMetrics, fofaScopeRequiresTianyan, normalizeCollectorScope, validateCollectorScope } from "./utils";
 import { AssetPool } from "./asset-pool";
 import { useDashboardState } from "./dashboard-state";
 import { RunsPanel } from "./runs-panel";
-import { Button, Modal, Notice, PlusIcon, RefreshIcon, Select } from "./ui";
+import { useThemeSettings } from "./theme";
+import { Button, Field, Input, Modal, Notice, PlusIcon, RefreshIcon, Select, Tabs, Textarea } from "./ui";
 
 type DashboardProps = { api: AssetDiscoveryApi; host: PluginHost };
 type DashboardTab = "runs" | "assets";
@@ -98,10 +98,10 @@ function CollectFields({ provider, prompt, name, workdir, saving, onProvider, on
   onWorkdir: (value: string) => void;
 }) {
   return <>
-    <Field label="任务名称（可选）">{props => <Input {...props} value={name} disabled={saving} onChange={(event) => onName(event.target.value)} placeholder="留空则自动生成" />}</Field>
+    <Field label="任务名称（可选）">{props => <Input {...props} value={name} disabled={saving} onChange={(event) => onName(event.currentTarget.value)} placeholder="留空则自动生成" />}</Field>
     <Field label="收集数据源">{props => <Select {...props} value={provider} disabled={saving} options={[{ value: "hunter", label: "鹰图 Hunter（通配符域名 / HackerOne）" }, { value: "fofa", label: "FOFA + 天眼查（企业名称 / 通配符域名）" }]} onChange={value => { if (value !== "hunter" && value !== "fofa") throw new Error("Invalid collector provider"); onProvider(value); }} />}</Field>
-    <Field label="授权收集范围">{props => <Textarea {...props} className="ad-textarea" value={prompt} disabled={saving} onChange={(event) => onPrompt(event.target.value)} placeholder={"https://hackerone.com/example\n*.example.com"} />}</Field>
-    <Field label="工作目录（可选）">{props => <Input {...props} value={workdir} disabled={saving} onChange={(event) => onWorkdir(event.target.value)} placeholder="留空则使用全局配置" />}</Field>
+    <Field label="授权收集范围">{props => <Textarea {...props} className="ad-textarea" value={prompt} disabled={saving} onChange={(event) => onPrompt(event.currentTarget.value)} placeholder={"https://hackerone.com/example\n*.example.com"} />}</Field>
+    <Field label="工作目录（可选）">{props => <Input {...props} value={workdir} disabled={saving} onChange={(event) => onWorkdir(event.currentTarget.value)} placeholder="留空则使用全局配置" />}</Field>
   </>;
 }
 
