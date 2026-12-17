@@ -75,8 +75,11 @@ before(async () => {
 });
 
 after(async () => {
-  if (chrome) await chrome.close();
-  if (httpServer) await httpServer.close();
+  try {
+    if (chrome) await chrome.close();
+  } finally {
+    if (httpServer) await httpServer.close();
+  }
 });
 
 test("route page persists and restores filters, selection, asset pool filters, and collect draft across recycle", async () => {

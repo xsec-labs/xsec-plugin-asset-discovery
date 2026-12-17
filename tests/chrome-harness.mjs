@@ -199,17 +199,25 @@ export async function launchChrome(url) {
   const userDataDir = await mkdtemp(join(tmpdir(), "xsec-ad-chrome-"));
   const proc = spawn(findChromeBinary(), [
     "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
+    "--disable-crash-reporter", "--disable-breakpad", "--no-first-run", "--no-default-browser-check",
     "--remote-debugging-port=0", `--user-data-dir=${userDataDir}`, "about:blank",
-  ], { stdio: ["ignore", "pipe", "pipe"] });
+  ], { stdio: ["ignore", "ignore", "pipe"], detached: true });
+  const killProcessGroup = (signal) => {
+    try { process.kill(-proc.pid, signal); } catch { /* process group already exited */ }
+    try { proc.kill(signal); } catch { /* process already exited */ }
+  };
   const killChrome = async () => {
+    proc.stderr?.destroy();
     if (proc.exitCode === null) {
-      proc.kill("SIGTERM");
+      killProcessGroup("SIGTERM");
       await Promise.race([
         new Promise((resolve) => proc.once("exit", resolve)),
-        new Promise((resolve) => setTimeout(() => { proc.kill("SIGKILL"); resolve(); }, CHROME_KILL_GRACE_MS)),
+        new Promise((resolve) => setTimeout(() => { killProcessGroup("SIGKILL"); resolve(); }, CHROME_KILL_GRACE_MS)),
       ]);
     }
-    await rm(userDataDir, { recursive: true, force: true });
+    killProcessGroup("SIGKILL");
+    proc.unref();
+    await rm(userDataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
   try {
     const port = await waitForDevToolsPort(proc);
