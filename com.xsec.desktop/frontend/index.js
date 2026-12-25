@@ -2007,7 +2007,7 @@ function asExecutionLogPage(value, cursor) {
 function createRunApi(host) {
   return {
     async defaults() {
-      return asRecord(await host.request("xsec.asset-discovery.defaults.get", {}));
+      return asRecord(await host.request("host.workspace.session.get", {}));
     },
     async runs() {
       return asArray(await host.request("xsec.asset-discovery.runs.list", {}));
@@ -2025,8 +2025,8 @@ function createRunApi(host) {
       return asRecord(await host.request("xsec.asset-discovery.runs.execution.get", { runId }));
     },
     async logs(runId, cursor) {
-      return asExecutionLogPage(await host.request("xsec.asset-discovery.runs.logs.list", {
-        runId,
+      return asExecutionLogPage(await host.request("host.subagents.get", {
+        subagentId: runId,
         cursor,
         limit: 50
       }), cursor);
@@ -2037,44 +2037,52 @@ function createAssetApi(host) {
   return {
     async assets(filters) {
       const offset = (filters.page - 1) * filters.pageSize;
-      return asRecord(await host.request("xsec.asset-discovery.assets.list", {
-        runId: filters.runId,
-        provider: filters.provider,
-        query: filters.query,
-        importedOnly: filters.importedOnly,
-        offset,
-        limit: Math.min(filters.pageSize, ASSET_PAGE_LIMIT)
+      return asRecord(await host.request("host.project.assets.list", {
+        filter: {
+          runId: filters.runId,
+          provider: filters.provider,
+          query: filters.query,
+          importedOnly: filters.importedOnly,
+          offset,
+          limit: Math.min(filters.pageSize, ASSET_PAGE_LIMIT)
+        }
       }));
     },
     async projects() {
-      return asArray(await host.request("xsec.asset-discovery.projects.list", {}));
+      return asArray(await host.request("host.project.list", {}));
     },
     async importAssets(ids, projectId) {
       return asRecord(
-        await host.request("xsec.asset-discovery.assets.import", { ids, projectId })
+        await host.request("host.project.assets.import", {
+          projectId,
+          source: "asset-discovery",
+          assets: ids.map((id) => ({ id }))
+        })
       );
     },
     async deleteAssets(ids) {
-      return asRecord(await host.request("xsec.asset-discovery.assets.delete", { ids }));
+      return asRecord(await host.request("host.project.assets.delete", { ids }));
     }
   };
 }
 function createSettingsApi(host) {
   return {
     async settings() {
-      return asRecord(await host.request("xsec.asset-discovery.settings.get", {}));
+      const res = asRecord(await host.request("host.config.get", { key: "settings" }));
+      return res.value && typeof res.value === "object" && !Array.isArray(res.value) ? res.value : res;
     },
     async saveSettings(input) {
-      return asRecord(await host.request("xsec.asset-discovery.settings.set", input));
+      const res = asRecord(await host.request("host.config.set", { key: "settings", value: input }));
+      return res.value && typeof res.value === "object" && !Array.isArray(res.value) ? res.value : res;
     },
     async saveCredential(kind, value) {
-      return host.request("xsec.asset-discovery.credentials.set", { kind, value });
+      return host.request("host.secrets.set", { slot: `${kind}-api-key`, value });
     },
     async clearCredential(kind) {
-      return host.request("xsec.asset-discovery.credentials.clear", { kind });
+      return host.request("host.secrets.delete", { slot: `${kind}-api-key` });
     },
     async openSettings() {
-      return host.request("xsec.plugin.settings.open", {});
+      return host.request("host.workspace.tool.open", { toolId: "asset-discovery" });
     }
   };
 }
