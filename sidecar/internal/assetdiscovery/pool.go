@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/xsec-labs/xsec-plugin-asset-discovery/sidecar/internal/mcpsdk"
-	"github.com/xsec-labs/xsec-plugin-asset-discovery/sidecar/pkg/hostsdk"
+	"github.com/xsec-labs/xsec-plugins/sdk/go/hostsdk"
 )
 
 // The pool server (started with --pool) lets the Agent drive the asset-discovery workflow: read the pool, create
@@ -20,10 +20,8 @@ import (
 // Host puts in the call's _meta; the Host runs the same runtime operations the plugin's UI runs.
 
 const (
-	// contextHandleMetaKey carries the opaque context handle in each tool call's _meta.
-	contextHandleMetaKey = hostsdk.ContextHandleMetaKey
-	hostMethodPrefix     = "xsec.asset-discovery.agent."
-	poolToolPrefix       = "asset_discovery_"
+	hostMethodPrefix = "xsec.asset-discovery.agent."
+	poolToolPrefix   = "asset_discovery_"
 	// hostRequestTimeout bounds one Host RPC, so a hung Host cannot block a tool call indefinitely. Starting a run
 	// launches the collector Agent and can take a while.
 	hostRequestTimeout = 60 * time.Second
@@ -154,13 +152,7 @@ type HostClient struct {
 
 // NewHostClient validates endpoint and returns a client for it.
 func NewHostClient(endpoint string) (*HostClient, error) {
-	if !hostsdk.ValidEndpoint(endpoint) {
-		return nil, errors.New("asset-discovery Host RPC endpoint must be the local /plugin-host-rpc route")
-	}
-	client, err := hostsdk.New(hostsdk.Config{
-		Endpoint: endpoint,
-		Timeout:  hostRequestTimeout,
-	})
+	client, err := hostsdk.New(endpoint, hostRequestTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -172,16 +164,13 @@ func (c *HostClient) Call(ctx context.Context, handle, method string, params jso
 	if strings.TrimSpace(handle) == "" {
 		return nil, errors.New("asset-discovery MCP requires a context handle")
 	}
-	raw, err := c.sdk.CallWithToken(ctx, handle, method, params)
-	if err != nil {
-		var rpcErr *hostsdk.RPCError
+	var raw json.RawMessage
+	if err := c.sdk.Call(ctx, handle, method, params, &raw); err != nil {
+		var rpcErr *hostsdk.Error
 		if errors.As(err, &rpcErr) {
 			return nil, errors.New(rpcErr.Message)
 		}
 		return nil, fmt.Errorf("request asset-discovery Host RPC: %w", err)
-	}
-	if len(raw) == 0 || string(bytes.TrimSpace(raw)) == "null" {
-		return nil, errors.New("asset-discovery Host RPC returned no result")
 	}
 	return raw, nil
 }
@@ -195,7 +184,7 @@ func poolCall(ctx context.Context, host *HostClient, request *mcpsdk.CallToolReq
 	if !ok {
 		return nil, fmt.Errorf("unknown asset-discovery MCP tool: %s", request.Params.Name)
 	}
-	handle, _ := request.Params.Meta[contextHandleMetaKey].(string)
+	handle := hostsdk.Handle(request.Params.Meta)
 	arguments := bytes.TrimSpace(request.Params.Arguments)
 	if len(arguments) == 0 || string(arguments) == "null" {
 		arguments = []byte(`{}`)
