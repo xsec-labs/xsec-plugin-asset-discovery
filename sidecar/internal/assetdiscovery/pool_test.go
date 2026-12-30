@@ -11,7 +11,7 @@ import (
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/xsec-labs/xsec-plugin-asset-discovery/sidecar/internal/mcpsdk"
-	"github.com/xsec-labs/xsec-plugin-asset-discovery/sidecar/pkg/hostsdk"
+	"github.com/xsec-labs/xsec-plugins/sdk/go/hostsdk"
 )
 
 func TestParseArgsAcceptsPoolAlone(t *testing.T) {
@@ -79,7 +79,7 @@ func fakeHost(t *testing.T, response string, record *recordedCall) *HostClient {
 		_, _ = io.WriteString(w, response)
 	}))
 	t.Cleanup(srv.Close)
-	host, err := NewHostClient(srv.URL + hostsdk.HostRPCPath)
+	host, err := NewHostClient(srv.URL + "/plugin-host-rpc")
 	if err != nil {
 		t.Fatalf("NewHostClient: %v", err)
 	}
@@ -95,7 +95,7 @@ func poolRequest(name, arguments string, meta map[string]any) *mcpsdk.CallToolRe
 func TestPoolCallForwardsToTheHostMethodWithTheHandle(t *testing.T) {
 	var got recordedCall
 	host := fakeHost(t, `{"jsonrpc":"2.0","id":1,"result":{"runs":[],"total":0}}`, &got)
-	raw, err := poolCall(context.Background(), host, poolRequest("asset_discovery_runs_list", `{"status":"done"}`, map[string]any{contextHandleMetaKey: "handle-1"}))
+	raw, err := poolCall(context.Background(), host, poolRequest("asset_discovery_runs_list", `{"status":"done"}`, map[string]any{hostsdk.ContextHandleMetaKey: "handle-1"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -113,7 +113,7 @@ func TestPoolCallRefusesWithoutAHandleAndForUnknownTools(t *testing.T) {
 	if _, err := poolCall(context.Background(), host, poolRequest("asset_discovery_runs_list", `{}`, nil)); err == nil || !strings.Contains(err.Error(), "context handle") {
 		t.Fatalf("no handle: err = %v", err)
 	}
-	meta := map[string]any{contextHandleMetaKey: "h"}
+	meta := map[string]any{hostsdk.ContextHandleMetaKey: "h"}
 	if _, err := poolCall(context.Background(), host, poolRequest("asset_hunter_query", `{}`, meta)); err == nil || !strings.Contains(err.Error(), "unknown asset-discovery MCP tool") {
 		t.Fatalf("provider tool: err = %v", err)
 	}
@@ -128,7 +128,7 @@ func TestPoolCallRefusesWithoutAHandleAndForUnknownTools(t *testing.T) {
 func TestPoolCallSurfacesHostErrors(t *testing.T) {
 	var got recordedCall
 	host := fakeHost(t, `{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"资产发现任务不存在"}}`, &got)
-	_, err := poolCall(context.Background(), host, poolRequest("asset_discovery_run_get", `{"runId":"x"}`, map[string]any{contextHandleMetaKey: "h"}))
+	_, err := poolCall(context.Background(), host, poolRequest("asset_discovery_run_get", `{"runId":"x"}`, map[string]any{hostsdk.ContextHandleMetaKey: "h"}))
 	if err == nil || err.Error() != "资产发现任务不存在" {
 		t.Fatalf("err = %v", err)
 	}
@@ -168,7 +168,7 @@ func TestPoolServerOverMCPListsToolsAndRelaysACall(t *testing.T) {
 		t.Fatalf("tools = %d, err = %v", len(listed.Tools), err)
 	}
 	params := &sdk.CallToolParams{Name: "asset_discovery_projects_list", Arguments: map[string]any{}}
-	params.Meta = sdk.Meta{contextHandleMetaKey: "handle-2"}
+	params.Meta = sdk.Meta{hostsdk.ContextHandleMetaKey: "handle-2"}
 	result, err := session.CallTool(ctx, params)
 	if err != nil || result.IsError {
 		t.Fatalf("result = %+v, err = %v", result, err)
