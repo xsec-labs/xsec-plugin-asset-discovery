@@ -99,7 +99,7 @@ func TestPoolCallForwardsToTheHostMethodWithTheHandle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.method != "xsec.asset-discovery.agent.runs_list" || got.auth != "Bearer handle-1" || string(got.params) != `{"status":"done"}` {
+	if got.method != "host.discovery.runs.list" || got.auth != "Bearer handle-1" || string(got.params) != `{"status":"done"}` {
 		t.Fatalf("host saw %+v", got)
 	}
 	if string(raw) != `{"runs":[],"total":0}` {
@@ -173,7 +173,7 @@ func TestPoolServerOverMCPListsToolsAndRelaysACall(t *testing.T) {
 	if err != nil || result.IsError {
 		t.Fatalf("result = %+v, err = %v", result, err)
 	}
-	if got.auth != "Bearer handle-2" || got.method != "xsec.asset-discovery.agent.projects_list" {
+	if got.auth != "Bearer handle-2" || got.method != "host.project.list" {
 		t.Fatalf("host saw %+v", got)
 	}
 	if text := result.Content[0].(*sdk.TextContent).Text; text != `{"projects":[],"total":0}` {

@@ -2262,6 +2262,7 @@ function CollectModal({ draft, settings, settingsReady, settingsError, defaults,
 
 // frontend-src/host.ts
 var ASSET_PAGE_LIMIT = 100;
+var LOG_PAGE_LINES = 50;
 function asArray(value) {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object" && Array.isArray(value.items)) {
@@ -2295,26 +2296,33 @@ function createRunApi(host) {
       return asRecord(await host.request("host.workspace.session.get", {}));
     },
     async runs() {
-      return asArray(await host.request("xsec.asset-discovery.runs.list", {}));
+      return asArray(await host.request("host.discovery.runs.list", {}));
     },
     async start(input) {
-      return asRecord(await host.request("xsec.asset-discovery.runs.start", input));
+      return asRecord(await host.request("host.discovery.runs.start", {
+        provider: input.provider,
+        scope: input.prompt,
+        name: input.name,
+        workdir: input.workdir
+      }));
     },
     async stop(runId) {
-      return host.request("xsec.asset-discovery.runs.stop", { runId });
+      return host.request("host.discovery.runs.stop", { runId });
     },
     async deleteRun(runId) {
-      return host.request("xsec.asset-discovery.runs.delete", { runId });
+      return host.request("host.discovery.runs.delete", { runId });
     },
     async execution(runId) {
       return asRecord(await host.request("xsec.asset-discovery.runs.execution.get", { runId }));
     },
     async logs(runId, cursor) {
-      return asExecutionLogPage(await host.request("host.subagents.get", {
-        subagentId: runId,
-        cursor,
-        limit: 50
-      }), cursor);
+      const result = asRecord(await host.request("host.discovery.runs.get", {
+        runId,
+        logCursor: cursor,
+        logLines: LOG_PAGE_LINES
+      }));
+      if (result.logError) throw new Error(result.logError);
+      return asExecutionLogPage(result.log, cursor);
     }
   };
 }
@@ -2322,15 +2330,13 @@ function createAssetApi(host) {
   return {
     async assets(filters) {
       const offset = (filters.page - 1) * filters.pageSize;
-      return asRecord(await host.request("host.project.assets.list", {
-        filter: {
-          runId: filters.runId,
-          provider: filters.provider,
-          query: filters.query,
-          importedOnly: filters.importedOnly,
-          offset,
-          limit: Math.min(filters.pageSize, ASSET_PAGE_LIMIT)
-        }
+      return asRecord(await host.request("host.discovery.assets.list", {
+        runId: filters.runId,
+        provider: filters.provider,
+        query: filters.query,
+        importedOnly: filters.importedOnly,
+        offset,
+        limit: Math.min(filters.pageSize, ASSET_PAGE_LIMIT)
       }));
     },
     async projects() {
@@ -2338,15 +2344,11 @@ function createAssetApi(host) {
     },
     async importAssets(ids, projectId) {
       return asRecord(
-        await host.request("host.project.assets.import", {
-          projectId,
-          source: "asset-discovery",
-          assets: ids.map((id) => ({ id }))
-        })
+        await host.request("host.discovery.assets.import", { assetIds: ids, targetProjectId: projectId })
       );
     },
     async deleteAssets(ids) {
-      return asRecord(await host.request("host.project.assets.delete", { ids }));
+      return asRecord(await host.request("host.discovery.assets.delete", { assetIds: ids }));
     }
   };
 }

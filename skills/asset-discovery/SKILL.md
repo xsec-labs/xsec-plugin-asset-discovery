@@ -24,7 +24,7 @@ Change state:
 
 - `asset_discovery_run_start` - create a collection run for one authorized scope (`provider` `hunter` or `fofa`, `scope`, optional `name`). It launches a collector Agent that uses the user's provider credential and quota.
 - `asset_discovery_run_stop` - stop a run that is starting or running.
-- `asset_discovery_assets_import` - import pool assets (`assetIds`, at most 200) into a project (`projectId`). They become part of that project's assets.
+- `asset_discovery_assets_import` - import pool assets (`assetIds`, at most 200) into a project (`targetProjectId`). They become part of that project's assets.
 - `asset_discovery_run_delete` - delete a finished run **and every asset that run collected into the pool**. Irreversible, and those assets cost provider quota to collect; assets already imported into a project are not affected. Stop a running run first.
 - `asset_discovery_assets_delete` - delete the requested assets from the pool. Irreversible; assets already imported into a project stay there. The result's `requested` is how many ids you sent, not how many existed.
 

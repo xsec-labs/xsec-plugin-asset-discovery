@@ -48,19 +48,19 @@ function createBackendState() {
 
 function handleRpc(backend, method, params) {
   if (method === "host.workspace.session.get") return { approval_mode: "auto" };
-  if (method === "xsec.asset-discovery.runs.list") return backend.runs;
+  if (method === "host.discovery.runs.list") return { items: backend.runs, total: backend.runs.length };
   if (method === "xsec.asset-discovery.runs.execution.get") {
     return { run: backend.runs.find((item) => item.id === params.runId) ?? backend.runs[0], session: null };
   }
-  if (method === "host.subagents.get") return { lines: [], next_cursor: null };
-  if (method === "host.project.assets.list") return { items: backend.assets, total: backend.assets.length };
+  if (method === "host.discovery.runs.get") return { run: backend.runs.find(run => run.id === params.runId), log: { lines: [], next_cursor: null } };
+  if (method === "host.discovery.assets.list") return { items: backend.assets, total: backend.assets.length };
   if (method === "host.config.get") return { value: backend.settings };
   if (method === "host.config.set") {
     backend.settings = { ...backend.settings, ...(params.value ?? params) };
     return { value: backend.settings };
   }
   if (method === "host.secrets.set" || method === "host.secrets.delete") return { ok: true };
-  if (method === "xsec.asset-discovery.runs.start") return { collection_run_id: "run-3", process: { id: "proc-3" } };
+  if (method === "host.discovery.runs.start") return { collection_run_id: "run-3", process: { id: "proc-3" } };
   throw new Error(`Unexpected RPC method: ${method}`);
 }
 
