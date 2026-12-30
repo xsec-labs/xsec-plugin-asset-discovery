@@ -17,7 +17,7 @@ import (
 
 // Version is the sidecar version reported in the MCP initialize result. It follows the plugin's own
 // version (com.xsec.asset-discovery), not the app version.
-const Version = "2.4.3"
+const Version = "2.4.4"
 
 const serverName = "xsec-asset-discovery-mcp"
 
