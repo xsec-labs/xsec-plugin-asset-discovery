@@ -52,7 +52,7 @@ function handleRpc(backend, method, params) {
   if (method === "xsec.asset-discovery.runs.execution.get") {
     return { run: backend.runs.find((item) => item.id === params.runId) ?? backend.runs[0], session: null };
   }
-  if (method === "host.discovery.runs.get") return { run: backend.runs.find(run => run.id === params.runId), log: { lines: [], next_cursor: null } };
+  if (method === "host.subagents.get") return { lines: [], next_cursor: null };
   if (method === "host.discovery.assets.list") return { items: backend.assets, total: backend.assets.length };
   if (method === "host.config.get") return { value: backend.settings };
   if (method === "host.config.set") {

@@ -42,6 +42,13 @@ test("every frontend capability and agent tool permission is declared", () => {
   }
 });
 
+test("every host method the page calls is declared in the manifest", () => {
+  const source = readFileSync(join(root, "frontend-src/host.ts"), "utf8");
+  const called = [...source.matchAll(/host\.request\("([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(called.length > 0);
+  for (const method of called) assert.ok(extension.frontendApi.methods[method], `${method} is not declared`);
+});
+
 test("the MCP server declaration parses when present", () => {
   if (!existsSync(join(root, "mcp.json"))) return;
   assert.ok(readJson("mcp.json").mcpServers, "mcp.json has no mcpServers");

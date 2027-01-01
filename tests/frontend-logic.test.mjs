@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { loadFrontendModule } from "./frontend-module.mjs";
 
 const utils = await loadFrontendModule("utils.ts");
+const { createAssetDiscoveryApi } = await loadFrontendModule("host.ts");
 const consoleModule = await loadFrontendModule("collection-console.tsx");
 const { collectionBucket, statusLabel } = utils;
 const { mergeLogPage, stabilizeLiveLegacyPage } = consoleModule;
@@ -62,4 +63,18 @@ test("live legacy lines keep the identity they had on the previous poll", () => 
 test("a page without legacy lines is passed through untouched", () => {
   const next = { lines: [line("a", { identity: "id-a" })] };
   assert.equal(stabilizeLiveLegacyPage(undefined, next, { current: 0 }), next);
+});
+
+test("the log of a running task longer than one page is shown from its first line", async () => {
+  // Desktop answers the two log methods differently while a task runs: host.discovery.runs.get keeps
+  // only the last logLines lines and gives no cursor, host.subagents.get returns everything.
+  const all = Array.from({ length: 120 }, (_, index) => `line-${index}`);
+  const host = { request: async (method, params) => {
+    if (method === "host.subagents.get") return { lines: all, next_cursor: null, truncated: false };
+    if (method === "host.discovery.runs.get") return { log: { lines: all.slice(-params.logLines), next_cursor: null, truncated: true } };
+    throw new Error(`unexpected ${method}`);
+  } };
+  const page = await createAssetDiscoveryApi(host).logs("run-1");
+  assert.deepEqual(page.lines.map(item => item.text), all);
+  assert.equal(page.truncated, false);
 });

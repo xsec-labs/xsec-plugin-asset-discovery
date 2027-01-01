@@ -13,7 +13,6 @@ import type {
 } from "./types";
 
 const ASSET_PAGE_LIMIT = 100;
-const LOG_PAGE_LINES = 50;
 
 type StartInput = {
   prompt: string;
@@ -87,13 +86,12 @@ function createRunApi(host: PluginHost) {
       return asRecord<ExecutionSnapshot>(await host.request("xsec.asset-discovery.runs.execution.get", { runId }));
     },
     async logs(runId: string, cursor?: string): Promise<ExecutionLogPage> {
-      const result = asRecord<{ log: unknown; logError?: string }>(await host.request("host.discovery.runs.get", {
-        runId,
-        logCursor: cursor,
-        logLines: LOG_PAGE_LINES,
-      }));
-      if (result.logError) throw new Error(result.logError);
-      return asExecutionLogPage(result.log, cursor);
+      // 不用 host.discovery.runs.get：运行中的任务它只给末尾 logLines 行，且没有游标可以往前读。
+      return asExecutionLogPage(await host.request("host.subagents.get", {
+        subagentId: runId,
+        cursor,
+        limit: 50,
+      }), cursor);
     },
   };
 }

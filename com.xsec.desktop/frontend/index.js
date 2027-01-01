@@ -2262,7 +2262,6 @@ function CollectModal({ draft, settings, settingsReady, settingsError, defaults,
 
 // frontend-src/host.ts
 var ASSET_PAGE_LIMIT = 100;
-var LOG_PAGE_LINES = 50;
 function asArray(value) {
   if (Array.isArray(value)) return value;
   if (value && typeof value === "object" && Array.isArray(value.items)) {
@@ -2316,13 +2315,11 @@ function createRunApi(host) {
       return asRecord(await host.request("xsec.asset-discovery.runs.execution.get", { runId }));
     },
     async logs(runId, cursor) {
-      const result = asRecord(await host.request("host.discovery.runs.get", {
-        runId,
-        logCursor: cursor,
-        logLines: LOG_PAGE_LINES
-      }));
-      if (result.logError) throw new Error(result.logError);
-      return asExecutionLogPage(result.log, cursor);
+      return asExecutionLogPage(await host.request("host.subagents.get", {
+        subagentId: runId,
+        cursor,
+        limit: 50
+      }), cursor);
     }
   };
 }

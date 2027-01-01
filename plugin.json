@@ -38,6 +38,9 @@
         "workspace.session.read": {
           "reason": "显示资产收集的执行过程与日志"
         },
+        "workspace.subagent.read": {
+          "reason": "读取资产收集子代理运行日志"
+        },
         "workspace.tool.open": {
           "reason": "打开资产发现设置页面"
         },
@@ -93,8 +96,8 @@
             "binding": "context",
             "timeoutClass": "short"
           },
-          "host.discovery.runs.get": {
-            "capability": "workspace.project.read",
+          "host.subagents.get": {
+            "capability": "workspace.subagent.read",
             "binding": "context",
             "timeoutClass": "short"
           },
