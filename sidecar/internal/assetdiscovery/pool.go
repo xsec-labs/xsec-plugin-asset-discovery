@@ -20,16 +20,17 @@ import (
 // Host puts in the call's _meta; the Host runs the same runtime operations the plugin's UI runs.
 
 const (
-	hostMethodPrefix = "xsec.asset-discovery.agent."
-	poolToolPrefix   = "asset_discovery_"
+	poolToolPrefix = "asset_discovery_"
 	// hostRequestTimeout bounds one Host RPC, so a hung Host cannot block a tool call indefinitely. Starting a run
 	// launches the collector Agent and can take a while.
 	hostRequestTimeout = 60 * time.Second
 )
 
-// poolTool is one pool-server tool: its name suffix, description, input schema and hints.
+// poolTool is one pool-server tool: its name suffix, the Host method it calls with the same parameters, description,
+// input schema and hints.
 type poolTool struct {
 	suffix      string
+	method      string
 	description string
 	schema      string
 	readOnly    bool
@@ -44,6 +45,7 @@ const (
 var poolTools = []poolTool{
 	{
 		suffix:      "runs_list",
+		method:      "host.discovery.runs.list",
 		description: "List asset collection runs, newest first, with status, scope, collected count and failure reason. Optionally filter by status.",
 		schema: `{"type": "object", "additionalProperties": false, "properties": {
   "status": {"type": "string", "enum": ["starting", "running", "done", "failed", "cancelled"]},
@@ -52,6 +54,7 @@ var poolTools = []poolTool{
 	},
 	{
 		suffix:      "run_get",
+		method:      "host.discovery.runs.get",
 		description: "Get one collection run's status and its latest log lines (live while it runs, from history after it ends).",
 		schema: `{"type": "object", "additionalProperties": false, "required": ["runId"], "properties": {
   "runId": ` + idProp + `,
@@ -60,6 +63,7 @@ var poolTools = []poolTool{
 	},
 	{
 		suffix:      "assets_list",
+		method:      "host.discovery.assets.list",
 		description: "Filter the discovered-asset pool: by run, provider, asset type, a host keyword or imported state. Paged, at most 100 per page.",
 		schema: `{"type": "object", "additionalProperties": false, "properties": {
   "runId": ` + idProp + `,
@@ -73,6 +77,7 @@ var poolTools = []poolTool{
 	},
 	{
 		suffix: "run_start",
+		method: "host.discovery.runs.start",
 		description: "Create an asset collection run for one explicitly authorized scope. This launches a collector Agent that queries " +
 			"the provider (Hunter or FOFA) with the user's credential and quota, and fills the asset pool. Returns the run id; " +
 			"poll asset_discovery_run_get for progress.",
@@ -83,25 +88,29 @@ var poolTools = []poolTool{
 	},
 	{
 		suffix:      "run_stop",
+		method:      "host.discovery.runs.stop",
 		description: "Stop a collection run that is starting or running.",
 		schema:      `{"type": "object", "additionalProperties": false, "required": ["runId"], "properties": {"runId": ` + idProp + `}}`,
 	},
 	{
 		suffix:      "projects_list",
+		method:      "host.project.list",
 		description: "List projects, as the target for importing discovered assets.",
 		schema:      `{"type": "object", "additionalProperties": false, "properties": {}}`,
 		readOnly:    true,
 	},
 	{
 		suffix: "assets_import",
+		method: "host.discovery.assets.import",
 		description: "Import discovered assets from the pool into a project, which adds them to that project's assets. " +
 			"Only import assets that are in the authorized scope.",
-		schema: `{"type": "object", "additionalProperties": false, "required": ["assetIds", "projectId"], "properties": {
+		schema: `{"type": "object", "additionalProperties": false, "required": ["assetIds", "targetProjectId"], "properties": {
   "assetIds": ` + idsProp + `,
-  "projectId": ` + idProp + `}}`,
+  "targetProjectId": ` + idProp + `}}`,
 	},
 	{
 		suffix: "run_delete",
+		method: "host.discovery.runs.delete",
 		description: "Delete a finished collection run AND every asset that run collected into the asset pool (assets already " +
 			"imported into a project are not affected). Irreversible: the pool entries cost provider quota to collect. List the run's " +
 			"assets with asset_discovery_assets_list first and get the user's consent. A running run must be stopped first.",
@@ -110,6 +119,7 @@ var poolTools = []poolTool{
 	},
 	{
 		suffix: "assets_delete",
+		method: "host.discovery.assets.delete",
 		description: "Delete the requested assets from the discovered-asset pool. Irreversible; assets already imported into a project stay " +
 			"there. The result reports how many ids were requested, not how many existed.",
 		schema:      `{"type": "object", "additionalProperties": false, "required": ["assetIds"], "properties": {"assetIds": ` + idsProp + `}}`,
@@ -138,10 +148,11 @@ func poolDescriptors() []*mcpsdk.Tool {
 // poolMethod maps a pool tool name to its Host method; ok is false for any other name.
 func poolMethod(name string) (string, bool) {
 	suffix, found := strings.CutPrefix(name, poolToolPrefix)
-	if !found || !slices.ContainsFunc(poolTools, func(t poolTool) bool { return t.suffix == suffix }) {
+	i := slices.IndexFunc(poolTools, func(t poolTool) bool { return t.suffix == suffix })
+	if !found || i < 0 {
 		return "", false
 	}
-	return hostMethodPrefix + suffix, true
+	return poolTools[i].method, true
 }
 
 // HostClient calls the Host through its loopback /plugin-host-rpc route using Host SDK v2.

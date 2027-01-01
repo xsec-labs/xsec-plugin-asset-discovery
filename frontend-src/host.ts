@@ -66,21 +66,27 @@ function createRunApi(host: PluginHost) {
       return asRecord<ExecutionDefaults>(await host.request("host.workspace.session.get", {}));
     },
     async runs(): Promise<CollectionRun[]> {
-      return asArray<CollectionRun>(await host.request("xsec.asset-discovery.runs.list", {}));
+      return asArray<CollectionRun>(await host.request("host.discovery.runs.list", {}));
     },
     async start(input: StartInput): Promise<StartResult> {
-      return asRecord<StartResult>(await host.request("xsec.asset-discovery.runs.start", input));
+      return asRecord<StartResult>(await host.request("host.discovery.runs.start", {
+        provider: input.provider,
+        scope: input.prompt,
+        name: input.name,
+        workdir: input.workdir,
+      }));
     },
     async stop(runId: string) {
-      return host.request("xsec.asset-discovery.runs.stop", { runId });
+      return host.request("host.discovery.runs.stop", { runId });
     },
     async deleteRun(runId: string) {
-      return host.request("xsec.asset-discovery.runs.delete", { runId });
+      return host.request("host.discovery.runs.delete", { runId });
     },
     async execution(runId: string): Promise<ExecutionSnapshot> {
       return asRecord<ExecutionSnapshot>(await host.request("xsec.asset-discovery.runs.execution.get", { runId }));
     },
     async logs(runId: string, cursor?: string): Promise<ExecutionLogPage> {
+      // 不用 host.discovery.runs.get：运行中的任务它只给末尾 logLines 行，且没有游标可以往前读。
       return asExecutionLogPage(await host.request("host.subagents.get", {
         subagentId: runId,
         cursor,
@@ -94,15 +100,13 @@ function createAssetApi(host: PluginHost) {
   return {
     async assets(filters: AssetFilters): Promise<AssetPage> {
       const offset = (filters.page - 1) * filters.pageSize;
-      return asRecord<AssetPage>(await host.request("host.project.assets.list", {
-        filter: {
-          runId: filters.runId,
-          provider: filters.provider,
-          query: filters.query,
-          importedOnly: filters.importedOnly,
-          offset,
-          limit: Math.min(filters.pageSize, ASSET_PAGE_LIMIT),
-        },
+      return asRecord<AssetPage>(await host.request("host.discovery.assets.list", {
+        runId: filters.runId,
+        provider: filters.provider,
+        query: filters.query,
+        importedOnly: filters.importedOnly,
+        offset,
+        limit: Math.min(filters.pageSize, ASSET_PAGE_LIMIT),
       }));
     },
     async projects(): Promise<Project[]> {
@@ -110,15 +114,11 @@ function createAssetApi(host: PluginHost) {
     },
     async importAssets(ids: string[], projectId: string) {
       return asRecord<{ created: number; skipped: number; failed: number }>(
-        await host.request("host.project.assets.import", {
-          projectId,
-          source: "asset-discovery",
-          assets: ids.map((id) => ({ id })),
-        }),
+        await host.request("host.discovery.assets.import", { assetIds: ids, targetProjectId: projectId }),
       );
     },
     async deleteAssets(ids: string[]) {
-      return asRecord<{ deleted: number }>(await host.request("host.project.assets.delete", { ids }));
+      return asRecord<{ deleted: number }>(await host.request("host.discovery.assets.delete", { assetIds: ids }));
     },
   };
 }
